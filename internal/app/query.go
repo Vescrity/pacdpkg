@@ -439,7 +439,7 @@ func (a *App) filterSet(db *deb.DB) (*queryState, error) {
 
 func unrequiredSet(db *deb.DB, level int, arch, cachedir string, archs []string) (map[string]bool, error) {
 	aptplan.Configure(arch, cachedir, archs)
-	return aptplan.Orphans(level > 1)
+	return aptplan.Unrequired(level > 1)
 }
 
 func (a *App) display(db *deb.DB, p *alpm.Pkg, st *queryState) bool {

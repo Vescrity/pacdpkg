@@ -18,7 +18,7 @@
 | `-Qs` | 已实现 | 本地库对 name/description 做大小写不敏感正则匹配，仓库标签固定为 `local` |
 | `-Qe` / `-Qd` | 已实现 | 直接读 `/var/lib/apt/extended_states` 的 `Auto-Installed` |
 | `-Qm` / `-Qn` | 已实现 | libapt 的候选版本和仓库来源判断 |
-| `-Qdt` / `-Qdtt` | 已实现 | libapt 的 auto 标记和 `MarkAndSweep` 计算孤儿；`-Qdtt` 忽略 Recommends/Suggests |
+| `-Qt` / `-Qet` / `-Qdt` / `-Qdtt` | 已实现 | libapt 的反向依赖判断是否被其他已安装包需要；`-Qdtt` 忽略 Recommends/Suggests；`-Qdt` 再叠加 auto 安装过滤 |
 | `-Qu` | 已实现 | 自己从 apt lists + Release 元数据 + `/etc/apt/preferences` 选 candidate；hold/IgnorePkg → `[ignored]` |
 | `-Qk` | 已实现 | 文件列表逐个 `Lstat`，统计缺失数（不哈希） |
 | `-Qkk` | 已实现 | 自己比对 `.md5sums` 与 conffiles 哈希，统计变更/缺失 |

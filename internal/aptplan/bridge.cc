@@ -1112,6 +1112,36 @@ char *aptplan_checkdb(void) {
    return dupJSON(listJSON("problems", problems));
 }
 
+char *aptplan_unrequired(int ignore_optdeps) {
+   if (!ensureInit())
+      return dupJSON("{\"error\":\"could not initialize libapt\"}");
+   _error->Discard();
+   pkgCacheFile CF;
+   if (!CF.ReadOnlyOpen())
+      return dupJSON("{\"error\":" + jsonEscape(errorsToString()) + "}");
+   pkgCache &C = *CF.GetPkgCache();
+   std::vector<std::string> out;
+   for (pkgCache::PkgIterator P = C.PkgBegin(); !P.end(); ++P) {
+      if (P.CurrentVer().end())
+         continue;
+      bool required = false;
+      for (pkgCache::DepIterator D = P.RevDependsList(); !D.end(); ++D) {
+         pkgCache::PkgIterator Q = D.ParentPkg();
+         if (Q.end() || Q.CurrentVer().end() || Q.Name() == P.Name())
+            continue;
+         if (D->Type == pkgCache::Dep::Depends || D->Type == pkgCache::Dep::PreDepends ||
+             (!ignore_optdeps && (D->Type == pkgCache::Dep::Recommends ||
+                                  D->Type == pkgCache::Dep::Suggests))) {
+            required = true;
+            break;
+         }
+      }
+      if (!required)
+         out.push_back(P.FullName(true));
+   }
+   return dupJSON(listJSON("unrequired", out));
+}
+
 char *aptplan_orphans(int ignore_optdeps) {
    if (!ensureInit())
       return dupJSON("{\"error\":\"could not initialize libapt\"}");
@@ -1216,6 +1246,15 @@ char *aptplan_checkdeps(const AptDepQuery *q) {
 }
 
 char *aptplan_checkdb(void) {
+   const char *msg = "{\"error\":\"pacdpkg was built without libapt support\"}";
+   char *p = static_cast<char *>(std::malloc(std::strlen(msg) + 1));
+   if (p != nullptr)
+      std::memcpy(p, msg, std::strlen(msg) + 1);
+   return p;
+}
+
+char *aptplan_unrequired(int ignore_optdeps) {
+   (void) ignore_optdeps;
    const char *msg = "{\"error\":\"pacdpkg was built without libapt support\"}";
    char *p = static_cast<char *>(std::malloc(std::strlen(msg) + 1));
    if (p != nullptr)

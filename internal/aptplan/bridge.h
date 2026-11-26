@@ -61,6 +61,7 @@ void aptplan_free(char *ptr);
 char *aptplan_checkdeps(const AptDepQuery *q);
 char *aptplan_checkdb(void);
 char *aptplan_orphans(int ignore_optdeps);
+char *aptplan_unrequired(int ignore_optdeps);
 char *aptplan_nativearch(void);
 char *aptplan_policy(const AptDepQuery *q);
 char *aptplan_unneeded(const AptDepQuery *q);

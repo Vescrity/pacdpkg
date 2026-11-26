@@ -373,11 +373,12 @@ type DepSpec struct {
 }
 
 type wireList struct {
-	Error    string   `json:"error"`
-	Missing  []string `json:"missing"`
-	Problems []string `json:"problems"`
-	Orphans  []string `json:"orphans"`
-	Unneeded []string `json:"unneeded"`
+	Error      string   `json:"error"`
+	Missing    []string `json:"missing"`
+	Problems   []string `json:"problems"`
+	Orphans    []string `json:"orphans"`
+	Unneeded   []string `json:"unneeded"`
+	Unrequired []string `json:"unrequired"`
 }
 
 // CheckDeps reports which dependency targets are not satisfied by installed
@@ -445,6 +446,9 @@ func callList(res *C.char) ([]string, error) {
 	}
 	if wire.Unneeded != nil {
 		return wire.Unneeded, nil
+	}
+	if wire.Unrequired != nil {
+		return wire.Unrequired, nil
 	}
 	return wire.Orphans, nil
 }
@@ -558,4 +562,18 @@ func Configure(arch, cachedir string, architectures []string) {
 	defer C.free(unsafe.Pointer(ca))
 	defer C.free(unsafe.Pointer(cc))
 	C.aptplan_configure(ca, cc, arr, C.int(n))
+}
+
+// Unrequired returns installed packages that no other installed package
+// depends on, whether they were installed explicitly or as dependencies.
+func Unrequired(ignoreOptdeps bool) (map[string]bool, error) {
+	list, err := callList(C.aptplan_unrequired(C.int(boolInt(ignoreOptdeps))))
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(list))
+	for _, name := range list {
+		out[name] = true
+	}
+	return out, nil
 }
