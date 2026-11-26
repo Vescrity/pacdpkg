@@ -37,8 +37,9 @@ func (a *App) database() int {
 	}
 	ret := 0
 	for _, t := range a.targets {
-		if db.Get(t) == nil {
-			Errorf("package '%s' was not found", t)
+		name := strings.TrimPrefix(t, "local/")
+		if db.Get(name) == nil {
+			Errorf("package '%s' was not found", name)
 			ret = 1
 			continue
 		}
@@ -46,16 +47,16 @@ func (a *App) database() int {
 		if cfg.AsDeps {
 			mark = "auto"
 		}
-		if err := deb.Run("apt-mark", mark, t); err != nil {
-			Errorf("could not set install reason for package %s (%v)", t, err)
+		if err := deb.Run("apt-mark", mark, name); err != nil {
+			Errorf("could not set install reason for package %s (%v)", name, err)
 			ret = 1
 			continue
 		}
 		if !cfg.Quiet {
 			if cfg.AsDeps {
-				fmt.Fprintf(os.Stdout, "%s: install reason has been set to 'installed as dependency'\n", t)
+				fmt.Fprintf(os.Stdout, "%s: install reason has been set to 'installed as dependency'\n", name)
 			} else {
-				fmt.Fprintf(os.Stdout, "%s: install reason has been set to 'explicitly installed'\n", t)
+				fmt.Fprintf(os.Stdout, "%s: install reason has been set to 'explicitly installed'\n", name)
 			}
 		}
 	}

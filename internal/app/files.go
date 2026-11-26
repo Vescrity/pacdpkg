@@ -290,9 +290,6 @@ func (a *App) filesList(db *deb.ContentsDB) int {
 			if err != nil {
 				Warnf("could not read the files database '%s': %v", repo.Label, err)
 			}
-			if found {
-				break
-			}
 		}
 		if !found {
 			Errorf("package '%s' was not found", raw)

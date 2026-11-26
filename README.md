@@ -62,6 +62,7 @@ IgnoreGroup = grp
 HoldPkg = baz
 CacheDir = /var/cache/apt/archives
 Architecture = amd64  # auto 表示跟随本机
+CleanMethod = KeepInstalled  # -Sc 保留已安装版本；KeepCurrent 只保留当前版本
 NoProgressBar
 ```
 

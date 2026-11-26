@@ -15,6 +15,7 @@ type Config struct {
 	IgnorePkg       []string
 	IgnoreGroup     []string
 	HoldPkg         []string
+	CleanMethod     string
 	VerbosePkgLists bool
 	NoProgressBar   bool
 	CheckSpace      bool
@@ -66,6 +67,8 @@ func Load(path string, required bool) (*Config, error) {
 			cfg.IgnoreGroup = append(cfg.IgnoreGroup, strings.Fields(value)...)
 		case "HoldPkg":
 			cfg.HoldPkg = append(cfg.HoldPkg, strings.Fields(value)...)
+		case "CleanMethod":
+			cfg.CleanMethod = value
 		case "VerbosePkgLists":
 			cfg.VerbosePkgLists = true
 		case "NoProgressBar":

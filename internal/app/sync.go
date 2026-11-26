@@ -497,7 +497,7 @@ func (a *App) syncClean() int {
 			return 0
 		}
 		fmt.Fprintln(os.Stdout, "removing old packages from cache...")
-		if err := cleanCache(a.cacheDir(), 1); err != nil {
+		if err := cleanCache(a.cacheDir(), 1, a.conf.CleanMethod == "KeepCurrent"); err != nil {
 			Errorf("%v", err)
 			return 1
 		}
@@ -509,7 +509,7 @@ func (a *App) syncClean() int {
 		return 0
 	}
 	fmt.Fprintln(os.Stdout, "removing all files from cache...")
-	if err := cleanCache(a.cacheDir(), 2); err != nil {
+	if err := cleanCache(a.cacheDir(), 2, false); err != nil {
 		Errorf("%v", err)
 		return 1
 	}
@@ -529,8 +529,9 @@ func (a *App) cacheDir() string {
 }
 
 // cleanCache implements -Sc/-Scc. Level 1 keeps cached packages that are
-// installed (pacman's default CleanMethod), level 2 removes everything.
-func cleanCache(dir string, level int) error {
+// installed; with KeepCurrent it drops older versions. Level 2 removes
+// everything.
+func cleanCache(dir string, level int, keepCurrent bool) error {
 	lock, err := lockFile(filepath.Join(dir, "lock"))
 	if err != nil {
 		return fmt.Errorf("could not get the cache lock: %w", err)
@@ -541,6 +542,7 @@ func cleanCache(dir string, level int) error {
 		return err
 	}
 	keep := map[string]bool{}
+	keepName := map[string]bool{}
 	if level == 1 {
 		db, err := deb.Open()
 		if err != nil {
@@ -551,8 +553,12 @@ func cleanCache(dir string, level int) error {
 			if i := strings.IndexByte(base, ':'); i >= 0 {
 				base = base[:i]
 			}
-			keep[base+"|"+p.Version] = true
-			keep[p.Name+"|"+p.Version] = true
+			keepName[base] = true
+			keepName[p.Name] = true
+			if keepCurrent {
+				keep[base+"|"+p.Version] = true
+				keep[p.Name+"|"+p.Version] = true
+			}
 		}
 	}
 	for _, e := range entries {
@@ -571,7 +577,14 @@ func cleanCache(dir string, level int) error {
 			continue
 		}
 		pkg, version, ok := parseDebFileName(name)
-		if !ok || keep[pkg+"|"+version] {
+		if !ok {
+			continue
+		}
+		if keepCurrent {
+			if keep[pkg+"|"+version] {
+				continue
+			}
+		} else if keepName[pkg] {
 			continue
 		}
 		if err := os.Remove(path); err != nil {
