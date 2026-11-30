@@ -252,6 +252,39 @@ void collectProblems(pkgCache &C, pkgDepCache &D, std::vector<std::string> &out)
    }
 }
 
+std::string depGroupString(pkgCache::DepIterator Start, pkgCache::DepIterator End);
+
+void collectUpgradeBreakage(pkgCache &C, pkgDepCache &D, std::vector<std::string> &out) {
+   std::set<std::string> seen;
+   for (pkgCache::PkgIterator P = C.PkgBegin(); !P.end(); ++P) {
+      if (!D[P].Delete() || P.CurrentVer().end())
+         continue;
+      for (pkgCache::DepIterator Dep = P.CurrentVer().DependsList(); !Dep.end();) {
+         pkgCache::DepIterator Start;
+         pkgCache::DepIterator End;
+         Dep.GlobOr(Start, End);
+         if (!D.IsImportantDep(End))
+            continue;
+         if ((D[End] & pkgDepCache::DepGInstall) == pkgDepCache::DepGInstall)
+            continue;
+         std::string cause;
+         pkgCache::PkgIterator Q = Start.SmartTargetPkg();
+         if (!Q.end() && D[Q].Install()) {
+            pkgCache::VerIterator QV = D[Q].InstVerIter(C);
+            cause = "installing " + std::string(Q.FullName(true));
+            if (!QV.end())
+               cause += " (" + std::string(QV.VerStr()) + ")";
+         } else {
+            cause = "removing " + std::string(P.FullName(true));
+         }
+         std::string msg = cause + " breaks dependency '" + depGroupString(Start, End) +
+                           "' required by " + P.FullName(true);
+         if (seen.insert(msg).second)
+            out.push_back(msg);
+      }
+   }
+}
+
 std::string verStr(pkgCache::VerIterator V) {
    return V.end() ? std::string() : std::string(V.VerStr());
 }
@@ -561,9 +594,17 @@ bool doUpgrade(AptSession *s, const AptRequest *req, std::vector<std::string> &p
          problems.push_back("could not resolve dependencies");
       return false;
    }
+   bool deleted = false;
    for (pkgCache::PkgIterator P = C.PkgBegin(); !P.end(); ++P)
-      if (D[P].Delete())
-         problems.push_back(std::string("upgrade would remove ") + P.Name());
+      if (D[P].Delete()) {
+         deleted = true;
+         break;
+      }
+   if (deleted) {
+      collectUpgradeBreakage(C, D, problems);
+      if (problems.empty())
+         problems.push_back("could not prepare transaction");
+   }
    return problems.empty();
 }
 
